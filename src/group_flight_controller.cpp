@@ -48,6 +48,23 @@ void GroupFlight::open_data(string name){
     int coord = 0;
     geometry_msgs::Point point;
     while (getline(file, line)){
+        char *b = new char[str.length() + 1];
+    strcpy(b, str.c_str());
+    
+    char * a;
+    a = strtok(b, " ");
+    vector<double> x;
+    for (int i = 0; i < 19; i++){
+        cout << a;
+        if (a == "|"){
+            // do somefing
+            x.clear();
+        }
+        x.push_back(atof(a));
+        a = strtok(NULL, " ");
+        
+    }
+    delete [] b;
         cout << line << endl;
         for (int i  = 0; i < line.size(); i++){
             if (char(line[i]) == ' ' or char(line[i]) == '|'){continue;}
