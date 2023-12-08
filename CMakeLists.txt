@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.0.2)
 project(building_map)
 set(CMAKE_CXX_STANDARD 17)
 
-set (OpenCV_DIR /home/nikita/Документы/opencv/build)
-
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 set(CMAKE_AUTOUIC ON)
@@ -26,17 +24,17 @@ find_package(catkin REQUIRED COMPONENTS
 
 include_directories(
   header
-  ${OpenCV_INCLUDE_DIRS}
+  input_data
   ${catkin_INCLUDE_DIRS}
 )
 
 # добавляем библиотеки для сборки
 # библиотека постройки карты
-add_library(builder_map_lib STATIC src/builder_map.cpp)
+add_library(group_flight_lib STATIC src/group_flight_controller.cpp)
 
 # добавляем исполняемые файлы
 # нода для запуска построение карты
-add_executable(builder_map_node src/builder_map_node.cpp)
+add_executable(group_flight_controller_node src/group_flight_controller_node.cpp)
 
 # libraris link for building a map system
-target_link_libraries(builder_map_node  builder_map_lib ${OpenCV_LIBS} ${catkin_LIBRARIES})
+target_link_libraries(group_flight_controller_node  group_flight_lib ${catkin_LIBRARIES})
