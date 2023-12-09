@@ -26,8 +26,13 @@ class GroupFlight{
         int                                             number_of_iris;
         ros::NodeHandle                                 n;
         vector<geometry_msgs::Point>                    points;
+        vector<geometry_msgs::Point>                    iris_nearby_list;
+        vector<Controller*>                             uav_controllers;
+        void                                            which_iris_is_nearby();
     public:
+        ~GroupFlight();
         GroupFlight(ros::NodeHandle n, const string &name);
+        void creation_of_control_action(string name);
         int update();
         void open_data(string name);
 };

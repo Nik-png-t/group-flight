@@ -20,7 +20,8 @@ find_package(catkin REQUIRED COMPONENTS
   cv_bridge
   roscpp
   std_msgs
-  image_transport)
+  image_transport
+  )
 
 include_directories(
   header

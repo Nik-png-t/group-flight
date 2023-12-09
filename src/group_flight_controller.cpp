@@ -1,6 +1,13 @@
 #include <header/group_flight_controller.hpp>
 
 
+bool is_nearby(geometry_msgs::Point point, geometry_msgs::Point point2, double distance=2){
+    if (point.x + distance> point2.x and point.x-distance < point2.x and\
+        point.y + distance> point2.y and point.y-distance < point2.y and\
+        point.z + distance> point2.z and point.z-distance < point2.z)return true;
+    return false;
+}
+
 Controller::Controller(ros::NodeHandle node, const string &name_){
     n = node;
     name = name_;
@@ -28,69 +35,73 @@ GroupFlight::GroupFlight(ros::NodeHandle n, const string &name) : n(n), name(nam
     open_data("data.txt");
     cout << "Data is open!" << endl;
     // iris init
-    Controller uav0 = Controller(n, "uav0/");
-    Controller uav1 = Controller(n, "uav1/");
-    Controller uav2 = Controller(n, "uav2/");
-    Controller uav3 = Controller(n, "uav3/");
-    Controller uav4 = Controller(n, "uav4/");
+    for (int i = 0; i < number_of_iris; i++){
+        string name = "uav" + i;
+        name += "/";
+        uav_controllers.push_back(new Controller(n, name));
+    }
+    (*uav_controllers[0]).position;
 
     
 }
 
+GroupFlight::~GroupFlight(){
+    for (int i = 0; i < number_of_iris; i++){
+        delete uav_controllers[i];
+    }
+}
+
 int GroupFlight::update(){
     // if last point return 0
+    which_iris_is_nearby();
+
     return 1;
 };
+
+void GroupFlight::which_iris_is_nearby(){
+    for (int i = number_of_iris-1; i > 0; --i){
+        cout << "i: " << i<< endl;
+        for (int j = 1; j < i; j++){
+            cout << j << endl;
+            if (is_nearby((*uav_controllers[j]).position, (*uav_controllers[i]).position)){
+                geometry_msgs::Point part;
+                part.x = i;
+                part.y = j;
+                iris_nearby_list.push_back(part);
+            }
+        }
+    }
+}
 
 void GroupFlight::open_data(string name){
     fstream file("../input_data/"+name); 
     string line;
-    int coord = 0;
     geometry_msgs::Point point;
-    while (getline(file, line)){
-        char *b = new char[str.length() + 1];
-    strcpy(b, str.c_str());
     
-    char * a;
-    a = strtok(b, " ");
-    vector<double> x;
-    for (int i = 0; i < 19; i++){
-        cout << a;
-        if (a == "|"){
-            // do somefing
-            x.clear();
-        }
-        x.push_back(atof(a));
-        a = strtok(NULL, " ");
+    while (getline(file, line)){
+        char *b = new char[line.length() + 1];
+        strcpy(b, line.c_str());
         
-    }
-    delete [] b;
-        cout << line << endl;
-        for (int i  = 0; i < line.size(); i++){
-            if (char(line[i]) == ' ' or char(line[i]) == '|'){continue;}
-            if (coord == 0){
-                if (line[i+1] == ' '){
-                    coord += 1;
-                }
-                point.x = atof(&line[i]);
-                cout << line[i] << " ";
-            }
-            else if (coord == 1){
-                if (line[i+1] == ' '){
-                    coord += 1;
-                }
-                point.y = atof(&line[i]);
-                cout << line[i] << " ";
-            }
-            else {
-                point.z = atof(&line[i]);
+        char * a = strtok(b, " ");
+        vector<double> x;
+        for (int i = 0; i < 20; i++){
+            //cout << a;
+            if (char(*a) == '|'){
+                point.x = x[0];
+                point.y = x[1];
+                point.z = x[2];
                 points.push_back(point);
-                if (line[i+1] == ' '){
-                    coord = 0;
-                }
-                cout << line[i] << endl;
+                x.clear();
+                a = strtok(NULL, " ");
+                continue;
             }
+            
+            x.push_back(atof(a));
+            a = strtok(NULL, " ");
+            
         }
+        delete [] b;
+        
     }
     for (int i = 0; i < points.size(); i++){
         cout << points[i].x << " " << points[i].y << " " << points[i].z << endl;
