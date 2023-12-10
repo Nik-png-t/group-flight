@@ -23,7 +23,8 @@ class Controller{
 // this class controll and mapping out for group iris
 class GroupFlight{
         string                                          name;
-        int                                             number_of_iris;
+        int                                             number_of_iris, number_of_position, 
+                                                        position_number;
         ros::NodeHandle                                 n;
         vector<geometry_msgs::Point>                    points;
         vector<geometry_msgs::Point>                    iris_nearby_list;
@@ -32,7 +33,8 @@ class GroupFlight{
     public:
         ~GroupFlight();
         GroupFlight(ros::NodeHandle n, const string &name);
-        void creation_of_control_action(string name);
-        int update();
+        void creation_of_control_action(int name);
+        bool update();
+        bool check_change_position();
         void open_data(string name);
 };
