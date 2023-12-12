@@ -16,7 +16,7 @@ class Controller{
         Controller(ros::NodeHandle node, const string &name_);
         void rosNodeInit();
         void positionCallback(const geometry_msgs::PoseStamped::ConstPtr &msg);
-        void position_publish(const geometry_msgs::PoseStamped::ConstPtr& msg);
+        void position_publish(geometry_msgs::PoseStamped msg);
 
 };
 

@@ -1,7 +1,7 @@
 #include <header/group_flight_controller.hpp>
 
 
-bool is_nearby(geometry_msgs::Point point, geometry_msgs::Point point2, double distance=2){
+bool is_nearby(geometry_msgs::Point point, geometry_msgs::Point point2, double distance=0.5){
     if (point.x + distance> point2.x and point.x-distance < point2.x and\
         point.y + distance> point2.y and point.y-distance < point2.y and\
         point.z + distance> point2.z and point.z-distance < point2.z)return true;
@@ -24,7 +24,7 @@ void Controller::positionCallback(const geometry_msgs::PoseStamped::ConstPtr& ms
     position = msg->pose.position;
 }
 
-void Controller::position_publish(const geometry_msgs::PoseStamped::ConstPtr& msg){
+void Controller::position_publish(geometry_msgs::PoseStamped msg){
     positionPub.publish(msg);
 }
 
@@ -60,7 +60,9 @@ GroupFlight::~GroupFlight(){
 bool GroupFlight::update(){
     // if last point return 0
     which_iris_is_nearby();
-    creation_of_control_action(0);
+    for (int i = 0; i < number_of_iris; i++){
+        creation_of_control_action(i);
+    }
     return check_change_position();
 };
 
@@ -78,6 +80,25 @@ void GroupFlight::creation_of_control_action(int name){
     //cout << endl; 
 
     // do some control action
+    geometry_msgs::PoseStamped control_action;
+    double position_action[3], distance_between_iris[3], action_potention_field[3] = {0, 0, 0}; 
+    for (int i = 0; i < iris_nearby.size(); i++){
+        distance_between_iris[0] = (*uav_controllers[name]).position.x - (*uav_controllers[iris_nearby[i]]).position.x;
+        distance_between_iris[1] = (*uav_controllers[name]).position.y - (*uav_controllers[iris_nearby[i]]).position.y;
+        distance_between_iris[2] = (*uav_controllers[name]).position.z - (*uav_controllers[iris_nearby[i]]).position.z;
+        action_potention_field[0] += 1/pow(distance_between_iris[0], 2) * distance_between_iris[0];
+        action_potention_field[1] += 1/pow(distance_between_iris[1], 2) * distance_between_iris[1];
+        action_potention_field[2] += 1/pow(distance_between_iris[2], 2) * distance_between_iris[2];
+        }
+    position_action[0] = (*uav_controllers[name]).position.x - points[number_of_iris*position_number+name].x;
+    position_action[1] = (*uav_controllers[name]).position.y - points[number_of_iris*position_number+name].y;
+    position_action[2] = (*uav_controllers[name]).position.z - points[number_of_iris*position_number+name].z;
+    cout << points[name].x << " " << points[name].y << " " << points[name].z << endl;
+    control_action.pose.position.x = (name +1) ;
+    control_action.pose.position.y = (name+1 ) ;
+    control_action.pose.position.z = (name +1) ;
+    cout << control_action.pose.position.x << " " << control_action.pose.position.y << endl;
+    (*uav_controllers[name]).position_publish(control_action);
 
 }
 
@@ -140,6 +161,9 @@ void GroupFlight::open_data(string name){
         
     }
     file.close(); // закрываем файл
+    for (int i = 0; i < points.size(); i++){
+        cout << points[i].x << " " << points[i].y << " " << points[i].z << endl;
+    }
     for (int i = 0; i < number_of_iris; i++){
         point.x = i;
         point.y = 0;
