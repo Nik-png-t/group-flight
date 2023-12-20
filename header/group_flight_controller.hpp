@@ -2,6 +2,7 @@
 #include <geometry_msgs/PoseStamped.h>
 #include <iostream>
 #include <fstream>
+#include <cmath>
 
 using namespace std;
 
@@ -11,9 +12,10 @@ class Controller{
         ros::Publisher                                  positionPub;
         ros::NodeHandle                                 n;
         string                                          name;
+        geometry_msgs::Point                            start_position;
     public:
         geometry_msgs::Point                            position;
-        Controller(ros::NodeHandle node, const string &name_);
+        Controller(ros::NodeHandle node, const string &name_, double x_start=0, double y_start=0, double z_start=0);
         void rosNodeInit();
         void positionCallback(const geometry_msgs::PoseStamped::ConstPtr &msg);
         void position_publish(geometry_msgs::PoseStamped msg);
@@ -34,6 +36,7 @@ class GroupFlight{
         ~GroupFlight();
         GroupFlight(ros::NodeHandle n, const string &name);
         void creation_of_control_action(int name);
+        void creation_of_control_action_test(int name);
         bool update();
         bool check_change_position();
         void open_data(string name);
