@@ -39,7 +39,7 @@ void Controller::position_publish(geometry_msgs::PoseStamped msg){
 GroupFlight::GroupFlight(ros::NodeHandle n, const string &name) : n(n), name(name){
     // parameters
     number_of_iris = 5;
-    
+    max_distance_between_iris = 1;
     cout << "Number of iris: " << number_of_iris << endl;
     open_data("data.txt");
     cout << "Data is open!" << endl;
@@ -86,32 +86,35 @@ void GroupFlight::creation_of_control_action(int name){
     // мы должны образовать вектора с начальной точкой и конечной и знать координаты этих точек
     geometry_msgs::PoseStamped msg;
     double distance;
-    double position_action[3], distance_between_iris[3] = {0, 0, 0}, action_potention_field[3] = {0, 0, 0}, control_action[3]; 
-    
-        
-    for (int i = 0; i < iris_nearby.size(); i++){
-        if (distance_between_iris[0] < (*uav_controllers[name]).position.x - (*uav_controllers[iris_nearby[i]]).position.x){
-            distance_between_iris[0] = (*uav_controllers[name]).position.x - (*uav_controllers[iris_nearby[i]]).position.x;
-        }
-        if (distance_between_iris[1] < (*uav_controllers[name]).position.y - (*uav_controllers[iris_nearby[i]]).position.y){
-            distance_between_iris[1] = (*uav_controllers[name]).position.y - (*uav_controllers[iris_nearby[i]]).position.y;
-        }
-        if (distance_between_iris[2] < (*uav_controllers[name]).position.z - (*uav_controllers[iris_nearby[i]]).position.z){
-            distance_between_iris[2] = (*uav_controllers[name]).position.z - (*uav_controllers[iris_nearby[i]]).position.z;
-        }
-        
+    double position_action[3], distance_between_iris[3][2], action_potention_field[3] = {0, 0, 0}, control_action[3]; 
+    double r[3];
+    for (int j = 0; j < 3 ; j++){
+        distance_between_iris[j][0] =  max_distance_between_iris*2;
+        distance_between_iris[j][1] = -max_distance_between_iris*2;
     }
-    
-    action_potention_field[0] = distance_between_iris[0];
-    action_potention_field[1] = distance_between_iris[1];
-    action_potention_field[2] = distance_between_iris[2]; // 1/pow(distance_between_iris[2], 2) *
-    if (isnan(action_potention_field[0])){
+    for (int i = 0; i < iris_nearby.size(); i++){
+        r[0] = (*uav_controllers[name]).position.x - (*uav_controllers[iris_nearby[i]]).position.x;
+        r[1] = (*uav_controllers[name]).position.y - (*uav_controllers[iris_nearby[i]]).position.y;
+        r[2] = (*uav_controllers[name]).position.z - (*uav_controllers[iris_nearby[i]]).position.z;
+        for (int j = 0; j < 3; j++){
+            if (distance_between_iris[j][0] > r[j] && r[j] > 0){
+                distance_between_iris[j][0] = r[j];
+            }
+            else if (distance_between_iris[j][1] < r[j] && r[j] < 0){
+                distance_between_iris[j][1] = r[j];
+            }
+        }
+    }               
+    action_potention_field[0] = -1/(distance_between_iris[0][0] + distance_between_iris[0][1]);
+    action_potention_field[1] = -1/(distance_between_iris[1][0] + distance_between_iris[1][1]);
+    action_potention_field[2] = -1/(distance_between_iris[2][0] + distance_between_iris[2][1]); // 1/pow(distance_between_iris[2], 2) *
+    if (isnan(action_potention_field[0]) or isinf(action_potention_field[0])){
         action_potention_field[0] = 0;
     }
-    if (isnan(action_potention_field[1])){
+    if (isnan(action_potention_field[1]) or isinf(action_potention_field[1])){
         action_potention_field[1] = 0;
     }
-    if (isnan(action_potention_field[2])){
+    if (isnan(action_potention_field[2]) or isinf(action_potention_field[2])){
         action_potention_field[2] = 0;
     }
     position_action[0] = points[number_of_iris*position_number+name].x - (*uav_controllers[name]).position.x;
@@ -119,18 +122,21 @@ void GroupFlight::creation_of_control_action(int name){
     position_action[2] = points[number_of_iris*position_number+name].z - (*uav_controllers[name]).position.z;
 
     control_action[0] = (action_potention_field[0] + position_action[0])/abs(position_action[0]);
-    control_action[1] = (action_potention_field[1] + position_action[1])/abs(position_action[1]); // 
+    control_action[1] = (action_potention_field[1] + position_action[1])/abs(position_action[1]);
     control_action[2] = (action_potention_field[2] + position_action[2])/abs(position_action[2]);
 
     control_action[0] = abs(control_action[0])>1 ? (control_action[0] > 0 ? 1: -1) : control_action[0];
     control_action[1] = abs(control_action[1])>1 ? (control_action[1] > 0 ? 1: -1) : control_action[1];
     control_action[2] = abs(control_action[2])>1 ? (control_action[2] > 0 ? 1: -1) : control_action[2];
     cout << "Action potention field: " << action_potention_field[0] << " " << action_potention_field[1] << " " << action_potention_field[2] << endl;
+    control_action[0] = ((abs(position_action[0])>1)?control_action[0]: abs(position_action[0])*control_action[0]/abs(control_action[0]));
+    control_action[1] = ((abs(position_action[1])>1)?control_action[1]: abs(position_action[1])*control_action[1]/abs(control_action[1]));
+    control_action[2] = ((abs(position_action[2])>1)?control_action[2]: abs(position_action[2])*control_action[2]/abs(control_action[2]));
+    msg.pose.position.x = (*uav_controllers[name]).position.x + control_action[0];
+    msg.pose.position.y = (*uav_controllers[name]).position.y + control_action[1];
+    msg.pose.position.z = (*uav_controllers[name]).position.z + control_action[2];
     cout << "Control action for " << name << " is : " << control_action[0] << " " << control_action[1] << " " << control_action[2] << endl;
-    msg.pose.position.x = (*uav_controllers[name]).position.x + control_action[0];//((abs(position_action[0])>1)?control_action[0]: position_action[0]);
-    msg.pose.position.y = (*uav_controllers[name]).position.y + control_action[1];//((abs(position_action[1])>1)?control_action[1]: position_action[1]);
-    msg.pose.position.z = (*uav_controllers[name]).position.z + control_action[2];//((abs(position_action[2])>1)?control_action[2]: position_action[2]);
-
+    cout << "Final control action for " << name << " is : " << msg.pose.position.x << " " << msg.pose.position.y << " " << msg.pose.position.z << endl;
     (*uav_controllers[name]).position_publish(msg);
 
 }
@@ -156,7 +162,7 @@ void GroupFlight::which_iris_is_nearby(){
     iris_nearby_list.clear();
     for (int i = number_of_iris-1; i > -1; --i){
         for (int j = 0; j < i; j++){
-            if (is_nearby((*uav_controllers[j]).position, (*uav_controllers[i]).position, 0.3)){
+            if (is_nearby((*uav_controllers[j]).position, (*uav_controllers[i]).position, max_distance_between_iris)){
                 geometry_msgs::Point part;
                 part.x = i;
                 part.y = j;

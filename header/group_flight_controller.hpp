@@ -24,6 +24,7 @@ class Controller{
 
 // this class controll and mapping out for group iris
 class GroupFlight{
+        double                                          max_distance_between_iris;
         string                                          name;
         int                                             number_of_iris, number_of_position, 
                                                         position_number;
